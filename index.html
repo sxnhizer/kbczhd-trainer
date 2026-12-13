@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Тренажёр КБЦЖД</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b4ee0'/%3E%3Cpath d='M16 6l8 3v6c0 5.5-3.5 9-8 11-4.500-2-8-5.500-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+// тема и стиль до первой отрисовки, чтобы не мигало
+try{const p=JSON.parse(localStorage.getItem('kbc-prefs')||'{}');document.documentElement.dataset.theme=p.theme||'auto';document.documentElement.dataset.skin=p.skin||'aurora'}catch(e){}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Тренажёр КБЦЖД</h1>
+      <p>Кибербезопасность цифровой железной дороги · 200 вопросов</p>
+    </div>
+    <div class="stats app-only">
+      <div class="stat"><b id="sDone">0</b><span>отвечено</span></div>
+      <div class="stat"><b id="sAcc">—</b><span>верно</span></div>
+      <div class="stat"><b id="sLearned">0</b><span>выучено</span></div>
+    </div>
+  </header>
+
+  <div class="look">
+    <div class="seg" role="group" aria-label="Стиль"><span>Стиль</span><button data-skin="aurora">Аврора</button><button data-skin="terminal">Терминал</button><button data-skin="paper">Тетрадь</button></div>
+    <div class="seg" role="group" aria-label="Тема"><span>Тема</span><button data-theme-set="auto">Авто</button><button data-theme-set="light">Светлая</button><button data-theme-set="dark">Тёмная</button></div>
+    <button class="btn small app-only" id="logout">Выйти</button>
+  </div>
+
+  <nav class="modes app-only" aria-label="Режим">
+    <button data-mode="learn">Учить</button>
+    <button data-mode="test">Тест</button>
+    <button data-mode="review">Умное повторение</button>
+    <button data-mode="wrong">Мои ошибки</button>
+    <button data-mode="exam">Экзамен</button>
+    <button data-mode="tips">Как запомнить</button>
+  </nav>
+
+  <div class="prefs app-only" id="prefs">
+    <label class="seg" data-for="learn test"><span>Блок</span><select id="block"></select></label>
+    <div class="seg" data-for="test"><span>Порядок</span><button data-set="rand" data-v="0">По порядку</button><button data-set="rand" data-v="1">Вперемешку</button></div>
+    <div class="seg" data-for="exam"><span>Вопросов</span><button data-set="size" data-v="25">25</button><button data-set="size" data-v="50">50</button><button data-set="size" data-v="100">100</button></div>
+    <div class="seg" data-for="test review wrong exam"><span>Вариантов</span><button data-set="n" data-v="3">3</button><button data-set="n" data-v="5">5</button></div>
+    <div class="seg" data-for="learn test review wrong"><span>Подсказки</span><button data-set="hints" data-v="1">Вкл</button><button data-set="hints" data-v="0">Выкл</button></div>
+    <div class="seg" data-for="test review wrong exam"><span>Выделение</span><button data-set="hl" data-v="0">Нет</button><button data-set="hl" data-v="1">Ключевые слова</button><button data-set="hl" data-v="2">Шпаргалка</button></div>
+  </div>
+
+  <div class="main">
+    <section class="card" id="card"><p class="empty">Загружаю…</p></section>
+    <aside class="side app-only" id="side">
+      <h2>Карта вопросов</h2>
+      <div class="legend"><span><i class="ok"></i>верно</span><span><i class="bad"></i>ошибка</span><span><i></i>не было</span></div>
+      <div class="grid" id="grid"></div>
+      <input class="input" id="search" type="search" placeholder="Поиск по вопросам и ответам">
+      <div class="list" id="found"></div>
+      <button class="btn small" id="reset">Сбросить прогресс</button>
+    </aside>
+  </div>
+</div>
+
+<script>window.goatcounter={allow_local:false,no_onload:true};</script>
+<script data-goatcounter="https://sxnhizer.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

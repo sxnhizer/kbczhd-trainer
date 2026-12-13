@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru" data-theme="auto" data-skin="aurora">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Админка КБЦЖД</title>
+<link rel="stylesheet" href="style.css">
+<style>.wrap{max-width:720px}.card{margin-top:16px}.codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.codes .btn.off{background:var(--badbg);border-color:var(--bad);color:var(--bad)}</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand"><h1>Админка</h1><p>Блокировка паролей тренажёра КБЦЖД</p></div></header>
+  <div id="app"></div>
+</div>
+<script>
+'use strict';
+const OWNER='sxnhizer',REPO='kbczhd-trainer',API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/keys.json`;
+const $=id=>document.getElementById(id);
+const get=()=>{try{return localStorage.getItem('kbc-admin')}catch(e){return null}};
+const set=v=>{try{v?localStorage.setItem('kbc-admin',v):localStorage.removeItem('kbc-admin')}catch(e){}};
+let token=get(),data=null,sha=null;
+async function gh(opt={}){
+  const r=await fetch(API+(opt.method?'':'?ref=main&t='+Date.now()),{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+  if(!r.ok){const e=new Error((await r.json().catch(()=>({}))).message||r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function load(){const f=await gh();sha=f.sha;data=JSON.parse(atob(f.content.replace(/\s/g,'')))}
+function loginView(err){
+  $('app').innerHTML=`<div class="card"><h2>Вход по токену GitHub</h2>
+  <form id="login" style="display:grid;gap:10px"><input class="input" id="tok" type="password" placeholder="github_pat_…" autocomplete="off" required><button class="btn primary">Войти</button></form>
+  <p class="verdict bad" id="err"></p>
+  <ol class="note"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Создать токен</a></li>
+  <li>Repository access → Only select repositories → <b>${REPO}</b></li>
+  <li>Permissions → Contents: <b>Read and write</b></li></ol>
+  <p class="note">Токен хранится только в этом браузере.</p></div>`;
+  $('err').textContent=err||'';
+}
+function mainView(msg,ok){
+  const off=data.keys.filter(k=>k.off).length;
+  $('app').innerHTML=`<div class="card"><h2>Пароли: ${data.keys.length}, заблокировано: ${off}</h2>
+  <p class="note">Нажми на номер, чтобы заблокировать или вернуть. Номер → пароль смотри в своём файле «пароли.txt». Срабатывает за 1–10 минут.</p>
+  <div class="codes">${data.keys.map(k=>`<button class="btn small${k.off?' off':''}" data-n="${k.n}">№${k.n}${k.off?' ⛔':''}</button>`).join('')}</div>
+  <p class="verdict ${ok?'ok':'bad'}" id="msg"></p>
+  <p class="note">Кто и с каких устройств заходит: <a href="https://${OWNER}.goatcounter.com/?filter=kbc%2F" target="_blank" rel="noopener">статистика</a>. Много разных устройств на одном номере — паролем делятся.</p>
+  <button class="btn small" id="out">Выйти из админки</button></div>`;
+  $('msg').textContent=msg||'';
+}
+document.addEventListener('submit',async e=>{
+  e.preventDefault();token=$('tok').value.trim();
+  try{await load();set(token);mainView()}catch(x){token=null;loginView('Не получилось: '+x.message)}
+});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='out'){set(null);token=null;return loginView()}
+  if(!t.dataset.n)return;
+  document.querySelectorAll('.codes button').forEach(b=>b.disabled=true);
+  try{
+    await load();
+    const k=data.keys.find(x=>x.n===+t.dataset.n);
+    if(k.off)delete k.off;else k.off=1;
+    const body={message:`Admin: ${k.off?'block':'unblock'} #${k.n}`,content:btoa(JSON.stringify(data,null,1)+'\n'),sha,branch:'main'};
+    sha=(await gh({method:'PUT',body:JSON.stringify(body)})).content.sha;
+    mainView(`Пароль №${k.n} ${k.off?'заблокирован':'разблокирован'}`,true);
+  }catch(x){mainView('Ошибка: '+x.message,false)}
+});
+if(token)load().then(()=>mainView()).catch(x=>loginView('Войди заново: '+x.message));else loginView();
+</script>
+</body>
+</html>
